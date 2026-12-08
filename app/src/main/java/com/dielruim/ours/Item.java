@@ -7,6 +7,11 @@ import java.util.List;
 
 /** Универсальная запись: заметка, фильм, желание, место, событие, пара в расписании. */
 public class Item {
+    public String type = "";
+    public String parentId = "";
+    public String body = "";
+    public String spans = "";
+    public long updatedAt;
     public String id;
     public String title = "";
     public String note = "";
@@ -45,6 +50,12 @@ public class Item {
         i.start = s == null ? 0 : s;
         Long e = d.getLong("end");
         i.end = e == null ? 0 : e;
+        i.type = str(d, "type");
+        i.parentId = str(d, "parentId");
+        i.body = str(d, "body");
+        i.spans = str(d, "spans");
+        Long u = d.getLong("updatedAt");
+        i.updatedAt = u == null ? 0 : u;
         return i;
     }
 

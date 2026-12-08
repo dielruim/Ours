@@ -97,7 +97,7 @@ public class MainActivity extends AppCompatActivity {
         if (id == R.id.nav_calendar) {
             f = new CalendarFragment(); tag = "calendar"; title = "Календарь";
         } else if (id == R.id.nav_lists) {
-            f = new NotesMoviesFragment(); tag = "lists"; title = "Заметки и фильмы";
+            f = new NotesFragment(); tag = "lists"; title = "Заметки";
         } else if (id == R.id.nav_wishlist) {
             f = new WishlistFragment(); tag = "wishlist"; title = "Вишлист";
         } else if (id == R.id.nav_places) {

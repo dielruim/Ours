@@ -2,7 +2,7 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/nav_home" android:icon="@drawable/ic_heart" android:title="Мы" />
     <item android:id="@+id/nav_calendar" android:icon="@drawable/ic_event" android:title="Календарь" />
-    <item android:id="@+id/nav_lists" android:icon="@drawable/ic_list" android:title="Списки" />
+    <item android:id="@+id/nav_lists" android:icon="@drawable/ic_list" android:title="Заметки" />
     <item android:id="@+id/nav_wishlist" android:icon="@drawable/ic_star" android:title="Вишлист" />
     <item android:id="@+id/nav_places" android:icon="@drawable/ic_place" android:title="Места" />
 </menu>
