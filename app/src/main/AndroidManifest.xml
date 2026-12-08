@@ -34,6 +34,14 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".WishEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".WishDetailActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".TogetherWidget"
             android:exported="false">
