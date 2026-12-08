@@ -1,0 +1,55 @@
+package com.dielruim.ours;
+
+import com.google.firebase.firestore.DocumentSnapshot;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Универсальная запись: заметка, фильм, желание, место, событие, пара в расписании. */
+public class Item {
+    public String id;
+    public String title = "";
+    public String note = "";
+    public String owner = "";
+    public String link = "";
+    public String imageUrl = "";
+    public String photoB64 = "";
+    public String price = "";
+    public String author = "";
+    public boolean done;
+    public List<String> tags = new ArrayList<>();
+    public long createdAt;
+    public long start;
+    public long end;
+
+    public static Item from(DocumentSnapshot d) {
+        Item i = new Item();
+        i.id = d.getId();
+        i.title = str(d, "title");
+        i.note = str(d, "note");
+        i.link = str(d, "link");
+        i.imageUrl = str(d, "imageUrl");
+        i.owner = str(d, "owner");
+        i.photoB64 = str(d, "photoB64");
+        i.price = str(d, "price");
+        i.author = str(d, "author");
+        Boolean b = d.getBoolean("done");
+        i.done = b != null && b;
+        Object t = d.get("tags");
+        if (t instanceof List) {
+            for (Object o : (List<Object>) t) if (o != null) i.tags.add(o.toString());
+        }
+        Long c = d.getLong("createdAt");
+        i.createdAt = c == null ? 0 : c;
+        Long s = d.getLong("start");
+        i.start = s == null ? 0 : s;
+        Long e = d.getLong("end");
+        i.end = e == null ? 0 : e;
+        return i;
+    }
+
+    private static String str(DocumentSnapshot d, String key) {
+        Object o = d.get(key);
+        return o == null ? "" : o.toString();
+    }
+}

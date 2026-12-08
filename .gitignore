@@ -1,0 +1,9 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+/build/
+/app/build/
+.DS_Store
+# ВАЖНО: google-services.json — твой личный файл Firebase, в публичный репозиторий не коммить
+app/google-services.json
