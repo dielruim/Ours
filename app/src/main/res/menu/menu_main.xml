@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/action_profile" android:title="Профиль" app:showAsAction="never" />
+    <item android:id="@+id/action_postcard" android:title="Открытки" app:showAsAction="never" />
     <item android:id="@+id/action_calendar" android:title="Календарь для синхронизации" app:showAsAction="never" />
     <item android:id="@+id/action_date" android:title="Дата начала отношений" app:showAsAction="never" />
     <item android:id="@+id/action_unpair" android:title="Отвязаться от пары" app:showAsAction="never" />

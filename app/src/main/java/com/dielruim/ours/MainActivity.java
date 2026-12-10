@@ -45,6 +45,10 @@ public class MainActivity extends AppCompatActivity {
         if (Prefs.getCoupleId(this) == null || Repo.uid() == null) {
             startActivity(new Intent(this, PairActivity.class));
             finish();
+            Profiles.start(this);
+            Profiles.ensureMine(this);
+            Postcards.start(this);
+            PostcardWorker.schedule(this);
             return;
         }
         b = ActivityMainBinding.inflate(getLayoutInflater());
@@ -151,6 +155,14 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_profile) {
+            startActivity(new Intent(this, ProfileActivity.class));
+            return true;
+        }
+        if (item.getItemId() == R.id.action_postcard) {
+            startActivity(new Intent(this, PostcardActivity.class));
+            return true;
+        }
         if (item.getItemId() == R.id.action_date) {
             StartDate.pick(this);
             return true;
@@ -166,6 +178,8 @@ public class MainActivity extends AppCompatActivity {
                     .setPositiveButton("Отвязаться", (d, w) -> {
                         detachEvents();
                         Prefs.setCoupleId(this, null);
+                        Profiles.stop();
+                        Postcards.stop();
                         startActivity(new Intent(this, PairActivity.class));
                         finish();
                     })
