@@ -30,6 +30,21 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 
+import android.content.Intent;
+import android.net.Uri;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.SetOptions;
+import org.osmdroid.config.Configuration;
+import org.osmdroid.config.IConfigurationProvider;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.CustomZoomButtonsController;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.Marker;
+import java.io.File;
+
 /** Рандомайзер заведений: карточки мест, фильтр по тегам, колесо фортуны. */
 public class PlacesFragment extends Fragment {
     private FragmentPlacesBinding b;
@@ -131,8 +146,23 @@ public class PlacesFragment extends Fragment {
 
     // ---------- окно места ----------
 
+    private static boolean osmReady;
+
+    private void initOsm(Context c) {
+        if (osmReady) return;
+        Context app = c.getApplicationContext();
+        IConfigurationProvider conf = Configuration.getInstance();
+        conf.load(app, app.getSharedPreferences("osmdroid", Context.MODE_PRIVATE));
+        conf.setUserAgentValue(app.getPackageName());
+        File base = new File(app.getCacheDir(), "osmdroid"); // кэш карты внутри приложения, без разрешений
+        conf.setOsmdroidBasePath(base);
+        conf.setOsmdroidTileCache(new File(base, "tiles"));
+        osmReady = true;
+    }
+
     private void openDetail(Item it) {
         Context c = requireContext();
+        initOsm(c); // до создания MapView
         BottomSheetDialog d = new BottomSheetDialog(c);
         SheetPlaceBinding s = SheetPlaceBinding.inflate(getLayoutInflater());
 
@@ -147,14 +177,54 @@ public class PlacesFragment extends Fragment {
         }
         if (it.note.isEmpty()) s.note.setVisibility(View.GONE);
         else s.note.setText(it.note);
+        if (it.address.isEmpty()) s.address.setVisibility(View.GONE);
+        else s.address.setText("📍 " + it.address);
 
-        s.btnVisited.setText(it.done ? "Вернуть в «ещё не были»" : "✓ Мы здесь были");
+        // предпросмотр карты
+        if (it.hasGeo) {
+            s.mapCard.setVisibility(View.VISIBLE);
+            MapView mv = s.map;
+            mv.setTileSource(TileSourceFactory.MAPNIK);
+            mv.setMultiTouchControls(false);
+            mv.getZoomController().setVisibility(CustomZoomButtonsController.Visibility.NEVER);
+            GeoPoint gp = new GeoPoint(it.lat, it.lng);
+            mv.getController().setZoom(16.0);
+            mv.getController().setCenter(gp);
+            Marker mk = new Marker(mv);
+            mk.setPosition(gp);
+            mk.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            mv.getOverlays().add(mk);
+            s.mapClick.setOnClickListener(v -> openMap(it));
+            d.setOnDismissListener(x -> mv.onDetach());
+        }
+        s.btnMap.setOnClickListener(v -> openMap(it));
+
+        // «были» + рейтинг
+        boolean[] done = {it.done};
+        s.rating.setRating(it.rating);
+        Runnable refreshUi = () -> {
+            s.btnVisited.setText(done[0] ? "Вернуть в «ещё не были»" : "✓ Мы здесь были");
+            s.ratingBox.setVisibility(done[0] ? View.VISIBLE : View.GONE);
+        };
+        refreshUi.run();
         s.btnVisited.setOnClickListener(v -> {
+            done[0] = !done[0];
             Map<String, Object> m = new HashMap<>();
-            m.put("done", !it.done);
+            m.put("done", done[0]);
+            if (!done[0]) {
+                m.put("rating", 0);
+                s.rating.setRating(0);
+            }
             Repo.save(c, "places", it.id, m);
-            d.dismiss();
+            refreshUi.run();
         });
+        s.rating.setOnRatingBarChangeListener((bar, value, fromUser) -> {
+            if (!fromUser) return;
+            Map<String, Object> m = new HashMap<>();
+            m.put("rating", (int) value);
+            Repo.save(c, "places", it.id, m);
+        });
+
         s.btnEdit.setOnClickListener(v -> {
             d.dismiss();
             edit(it);
@@ -165,7 +235,90 @@ public class PlacesFragment extends Fragment {
         });
 
         d.setContentView(s.getRoot());
+        d.getBehavior().setSkipCollapsed(true);
+        d.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
         d.show();
+    }
+
+    /** Открывает внешнее приложение карт. */
+    private void openMap(Item it) {
+        Context c = requireContext();
+        String place = it.address.isEmpty() ? it.title : it.title + ", " + it.address;
+        Uri geo = it.hasGeo
+                ? Uri.parse("geo:" + it.lat + "," + it.lng + "?q=" + it.lat + "," + it.lng + "(" + Uri.encode(it.title) + ")")
+                : Uri.parse("geo:0,0?q=" + Uri.encode(place));
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, geo));
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(place))));
+            } catch (Exception e2) {
+                Ui.toast(c, "Не нашёл приложение карт");
+            }
+        }
+    }
+
+    private void edit(Item it) {
+        Context c = requireContext();
+        Context app = c.getApplicationContext();
+        TextInputLayout t = Ui.field(c, "Название заведения", false);
+        TextInputLayout a = Ui.field(c, "Адрес (чтобы показать на карте)", false);
+        TextInputLayout n = Ui.field(c, "Комментарий (что заказывать)", true);
+        TextInputLayout g = Ui.field(c, "Теги через запятую (азиатская, остро)", false);
+        if (it != null) {
+            Ui.set(t, it.title);
+            Ui.set(a, it.address);
+            Ui.set(n, it.note);
+            Ui.set(g, Ui.join(it.tags, ", "));
+        }
+        new MaterialAlertDialogBuilder(c)
+                .setTitle(it == null ? "Новое место" : "Изменить")
+                .setView(Ui.form(c, t, a, n, g))
+                .setPositiveButton("Сохранить", (dd, w) -> {
+                    String title = Ui.val(t);
+                    if (title.isEmpty()) {
+                        Ui.toast(c, "Название не может быть пустым");
+                        return;
+                    }
+                    String address = Ui.val(a);
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("title", title);
+                    m.put("address", address);
+                    m.put("note", Ui.val(n));
+                    m.put("tags", Dialogs.parseTags(Ui.val(g)));
+
+                    boolean addrChanged = it == null || !address.equals(it.address);
+                    if (addrChanged) { // старые координаты не подходят
+                        m.put("lat", null);
+                        m.put("lng", null);
+                    }
+                    DocumentReference ref;
+                    if (it == null) {
+                        ref = Repo.col(app, "places").document();
+                        m.put("createdAt", System.currentTimeMillis());
+                        m.put("author", Repo.uid());
+                        m.put("done", false);
+                    } else {
+                        ref = Repo.col(app, "places").document(it.id);
+                    }
+                    ref.set(m, SetOptions.merge());
+                    if (addrChanged && !address.isEmpty()) geocode(app, ref, address);
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private void geocode(Context app, DocumentReference ref, String address) {
+        App.IO.execute(() -> {
+            double[] p = Geo.find(app, address);
+            if (p != null) {
+                ref.update("lat", p[0], "lng", p[1]);
+            } else if (getActivity() != null) {
+                getActivity().runOnUiThread(() ->
+                        Ui.toast(app, "Не нашёл адрес на карте. Попробуй точнее: город, улица, дом"));
+            }
+        });
     }
 
     // ---------- колесо ----------
@@ -206,20 +359,6 @@ public class PlacesFragment extends Fragment {
             });
         });
         dlg.show();
-    }
-
-    // ---------- добавление и изменение ----------
-
-    private void edit(Item it) {
-        Context c = requireContext();
-        Dialogs.editItem(c, it == null ? "Новое место" : "Изменить", it, "Название заведения",
-                "Комментарий (адрес, что заказывать)", true, (title, note, tags) -> {
-                    Map<String, Object> m = new HashMap<>();
-                    m.put("title", title);
-                    m.put("note", note);
-                    m.put("tags", tags);
-                    Repo.save(c, "places", it == null ? null : it.id, m);
-                });
     }
 
     @Override

@@ -26,6 +26,10 @@ public class Item {
     public long createdAt;
     public long start;
     public long end;
+    public String address = "";
+    public double lat, lng;
+    public boolean hasGeo;
+    public int rating;
 
     public static Item from(DocumentSnapshot d) {
         Item i = new Item();
@@ -56,6 +60,13 @@ public class Item {
         i.spans = str(d, "spans");
         Long u = d.getLong("updatedAt");
         i.updatedAt = u == null ? 0 : u;
+        i.address = str(d, "address");
+        Double la = d.getDouble("lat"), lo = d.getDouble("lng");
+        i.hasGeo = la != null && lo != null;
+        i.lat = la == null ? 0 : la;
+        i.lng = lo == null ? 0 : lo;
+        Long rt = d.getLong("rating");
+        i.rating = rt == null ? 0 : rt.intValue();
         return i;
     }
 

@@ -95,6 +95,7 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.VH> {
         b.note.setVisibility(it.note.isEmpty() ? View.GONE : View.VISIBLE);
 
         b.badge.setVisibility(it.done ? View.VISIBLE : View.GONE);
+        b.badge.setText(it.rating > 0 ? "✓ были  ★ " + it.rating : "✓ были");
         b.content.setAlpha(it.done ? 0.6f : 1f);
 
         b.getRoot().setOnClickListener(v -> listener.onClick(it));
