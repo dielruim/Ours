@@ -33,8 +33,12 @@ public class WishlistFragment extends Fragment {
     private boolean partnerTab = false;
     private String partnerUid;
     private MaterialButtonToggleGroup toggleGroup;
-    private MaterialButton mineBtn;
-
+    private MaterialButton mineBtn, hersBtn;
+    private final Runnable relabel = () -> {
+        if (b == null || mineBtn == null) return;
+        mineBtn.setText(Profiles.myName());
+        hersBtn.setText(Profiles.partnerName());
+    };
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle s) {
@@ -66,8 +70,9 @@ public class WishlistFragment extends Fragment {
         toggleGroup = new MaterialButtonToggleGroup(c);
         toggleGroup.setSingleSelection(true);
         toggleGroup.setSelectionRequired(true);
-        mineBtn = toggle("Мой");
-        MaterialButton hersBtn = toggle("Партнёра");
+        mineBtn = toggle(Profiles.myName());
+        hersBtn = toggle(Profiles.partnerName());
+        Profiles.addListener(relabel);
         toggleGroup.addView(mineBtn);
         toggleGroup.addView(hersBtn);
         toggleGroup.addOnButtonCheckedListener((grp, id, checked) -> {
@@ -140,7 +145,7 @@ public class WishlistFragment extends Fragment {
     private void options(Item it) {
         Context c = requireContext();
         boolean mine = isMine(it);
-        String moveLabel = mine ? "Перенести в список партнёра" : "Перенести в мой список";
+        String moveLabel = mine ? "Перенести в список " + Profiles.partnerName() : "Перенести в мой список";
         new MaterialAlertDialogBuilder(c)
                 .setTitle(it.title)
                 .setItems(new String[]{moveLabel, "Удалить"}, (d, which) -> {
@@ -189,6 +194,7 @@ public class WishlistFragment extends Fragment {
         if (regCouple != null) regCouple.remove();
         reg = null;
         regCouple = null;
+        Profiles.removeListener(relabel);
         b = null;
     }
 }

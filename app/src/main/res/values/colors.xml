@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Светлая тема: тёплый молочный фон, нежно-розовый акцент -->
+    <color name="bg">#FBF8F6</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_variant">#F4EEEB</color>
+    <color name="outline">#E6DEDA</color>
+
+    <color name="primary">#D95B7B</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="primary_container">#FFDDE5</color>
+    <color name="on_primary_container">#5B1429</color>
+
+    <color name="text">#2A2527</color>
+    <color name="text_secondary">#6F6468</color>
+    <color name="error">#BA3B46</color>
+</resources>

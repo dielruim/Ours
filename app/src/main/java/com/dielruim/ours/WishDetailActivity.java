@@ -61,7 +61,7 @@ public class WishDetailActivity extends AppCompatActivity {
 
         String owner = item.owner.isEmpty() ? item.author : item.owner;
         boolean mine = owner != null && owner.equals(Repo.uid());
-        b.ownerText.setText(mine ? "В моём списке" : "В списке партнёра");
+        b.ownerText.setText(mine ? "В моём списке" : "В списке " + Profiles.partnerName());
 
         if (!item.photoB64.isEmpty()) {
             Glide.with(this).load(Base64.decode(item.photoB64, Base64.NO_WRAP)).into(b.image);

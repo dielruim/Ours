@@ -45,12 +45,13 @@ public class MainActivity extends AppCompatActivity {
         if (Prefs.getCoupleId(this) == null || Repo.uid() == null) {
             startActivity(new Intent(this, PairActivity.class));
             finish();
-            Profiles.start(this);
-            Profiles.ensureMine(this);
-            Postcards.start(this);
-            PostcardWorker.schedule(this);
             return;
         }
+        Profiles.start(this);
+        Profiles.ensureMine(this);
+        Postcards.start(this);
+        PostcardWorker.schedule(this);
+
         b = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(b.getRoot());
         setSupportActionBar(b.toolbar);

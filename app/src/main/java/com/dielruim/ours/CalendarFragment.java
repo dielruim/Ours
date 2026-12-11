@@ -265,7 +265,7 @@ public class CalendarFragment extends Fragment {
     private void showImportMenu() {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Чьё расписание импортируем?")
-                .setItems(new String[]{"Моё", "Партнёра"}, (d, which) -> {
+                .setItems(new String[]{Profiles.myName(), Profiles.partnerName()}, (d, which) -> {
                     importForPartner = which == 1;
                     showSourceMenu();
                 })
@@ -274,7 +274,7 @@ public class CalendarFragment extends Fragment {
 
     private void showSourceMenu() {
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(importForPartner ? "Расписание партнёра" : "Моё расписание")
+                .setTitle(importForPartner ? "Расписание " + Profiles.partnerName() : Profiles.myName() + " расписание")
                 .setItems(new String[]{"Из my.itmo.ru (логин и пароль ITMO ID)", "Из файла (.ics или .csv)"},
                         (d, which) -> {
                             if (which == 0) itmoDialog();

@@ -3,6 +3,7 @@ package com.dielruim.ours;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.util.Log;
 import android.widget.ImageView;
 
 import com.google.firebase.auth.FirebaseAuth;
@@ -48,7 +49,12 @@ public final class Profiles {
         stop();
         startedFor = cid;
         reg = Repo.col(c.getApplicationContext(), "profiles").addSnapshotListener((snap, e) -> {
+            if (e != null) {
+                Log.e("Profiles", "listen error", e);
+                return;
+            }
             if (snap == null) return;
+            Log.d("Profiles", "couple=" + Prefs.getCoupleId(c) + " me=" + Repo.uid() + " docs=" + snap.size());
             map.clear();
             for (DocumentSnapshot d : snap.getDocuments()) {
                 P p = new P();
@@ -88,12 +94,6 @@ public final class Profiles {
         String uid = Repo.uid();
         P p = uid == null ? null : map.get(uid);
         return p == null ? "" : p.name;
-    }
-
-    public static String partnerUid() {
-        String me = Repo.uid();
-        for (String k : map.keySet()) if (!k.equals(me)) return k;
-        return null;
     }
 
     /** Имя партнёра или «Партнёр», если он ещё не задал. */

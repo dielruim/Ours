@@ -41,7 +41,7 @@ public class AgendaAdapter extends RecyclerView.Adapter<AgendaAdapter.VH> {
         ItemAgendaBinding b = h.b;
         b.time.setText(fmt.format(new Date(e.start)) + "–" + fmt.format(new Date(e.end)));
         b.title.setText(e.title);
-        String prefix = e.kind == 1 ? "Моё" : e.kind == 2 ? "Партнёр" : "";
+        String prefix = e.kind == 1 ? Profiles.myName() : e.kind == 2 ? Profiles.partnerName() : "";
         String sub = e.sub == null ? "" : e.sub;
         if (!prefix.isEmpty()) sub = sub.isEmpty() ? prefix : prefix + " · " + sub;
         b.subtitle.setText(sub);

@@ -62,7 +62,7 @@ public class DrawActivity extends AppCompatActivity {
         String b64 = Bmp.toB64(b.draw.toBitmap(640), 88);
         Postcards.sendB64(this, b64, "drawing", err -> {
             if (err == null) {
-                Ui.toast(this, "Отправлено! Партнёр увидит рисунок на виджете");
+                Ui.toast(this, "Отправлено! " + Profiles.partnerName() + " увидит рисунок на виджете");
                 finish();
             } else {
                 b.btnSend.setEnabled(true);

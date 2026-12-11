@@ -92,7 +92,7 @@ public class PostcardActivity extends AppCompatActivity {
                 String b64 = ImageUtil.uriToBase64(getContentResolver(), uri, 640);
                 runOnUiThread(() -> Postcards.sendB64(this, b64, "photo", err -> {
                     b.btnPhoto.setEnabled(true);
-                    Ui.toast(this, err == null ? "Отправлено! Партнёр увидит фото на виджете" : err);
+                    Ui.toast(this, err == null ? "Отправлено! " + Profiles.partnerName() + " увидит фото на виджете" : err);
                 }));
             } catch (Exception e) {
                 runOnUiThread(() -> {

@@ -134,7 +134,7 @@ public class NoteEditActivity extends AppCompatActivity {
     }
 
     private void updateAuthorLine(long time) {
-        String who = authorUid.isEmpty() ? "" : (authorUid.equals(Repo.uid()) ? "Я" : "Партнёр");
+        String who = authorUid.isEmpty() ? "" : Profiles.nameOf(authorUid);
         String t = time > 0 ? " · изменено " + DateFormat.format("d MMM, HH:mm", time) : "";
         b.authorText.setText(who.isEmpty() ? "" : "Автор: " + who + t);
     }

@@ -36,6 +36,7 @@ public class NotesFragment extends Fragment {
     private String folderId = "";          // "" — корень
     private TextView pathView;
     private OnBackPressedCallback backCb;
+    private final Runnable onProfiles = this::refresh;
 
     @Nullable
     @Override
@@ -46,6 +47,8 @@ public class NotesFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        Profiles.addListener(onProfiles);
+
         Context c = requireContext();
         Context app = c.getApplicationContext();
 
@@ -169,7 +172,7 @@ public class NotesFragment extends Fragment {
         for (Item n : notes) {
             Item d = copy(n);
             d.title = n.title.isEmpty() ? "Без названия" : n.title;
-            String who = me != null && me.equals(n.author) ? "Я" : "Партнёр";
+            String who = Profiles.nameOf(n.author);
             String text = (n.body.isEmpty() ? n.note : n.body).replace('\n', ' ').trim();
             if (text.length() > 80) text = text.substring(0, 80) + "…";
             d.note = text.isEmpty() ? who : who + " · " + text;
@@ -314,6 +317,7 @@ public class NotesFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        Profiles.removeListener(onProfiles);
         super.onDestroyView();
         if (reg != null) reg.remove();
         reg = null;
