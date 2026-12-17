@@ -52,6 +52,13 @@ public class MainActivity extends AppCompatActivity {
         Postcards.start(this);
         PostcardWorker.schedule(this);
 
+        NotifyWorker.schedule(this);
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);
+        }
+
         b = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(b.getRoot());
         setSupportActionBar(b.toolbar);
@@ -156,6 +163,10 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_notify) {
+            startActivity(new Intent(this, NotifySettingsActivity.class));
+            return true;
+        }
         if (item.getItemId() == R.id.action_profile) {
             startActivity(new Intent(this, ProfileActivity.class));
             return true;
@@ -181,6 +192,7 @@ public class MainActivity extends AppCompatActivity {
                         Prefs.setCoupleId(this, null);
                         Profiles.stop();
                         Postcards.stop();
+                        NotifyWorker.cancel(this);
                         startActivity(new Intent(this, PairActivity.class));
                         finish();
                     })

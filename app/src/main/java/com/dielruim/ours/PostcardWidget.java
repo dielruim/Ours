@@ -38,15 +38,8 @@ public class PostcardWidget extends AppWidgetProvider {
             v.setImageViewBitmap(R.id.pc_image, bm);
             v.setViewVisibility(R.id.pc_image, View.VISIBLE);
             v.setViewVisibility(R.id.pc_empty, View.GONE);
-            if (card.fromName.isEmpty()) {
-                v.setViewVisibility(R.id.pc_from, View.GONE);
-            } else {
-                v.setTextViewText(R.id.pc_from, "от " + card.fromName);
-                v.setViewVisibility(R.id.pc_from, View.VISIBLE);
-            }
         } else {
             v.setViewVisibility(R.id.pc_image, View.GONE);
-            v.setViewVisibility(R.id.pc_from, View.GONE);
             v.setViewVisibility(R.id.pc_empty, View.VISIBLE);
         }
 

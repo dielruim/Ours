@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.Collections;
 
 /**
  * Записывает общие события в системный календарь телефона (CalendarContract).
@@ -99,6 +100,29 @@ public final class CalendarSync {
         map.edit().clear().apply();
     }
 
+    private static final String MARK = "ours://event/";
+
+    /** id событий календаря телефона, помеченных нашим id (первое — основное, остальные — дубли). */
+    private static List<Long> findMarked(ContentResolver cr, long calId, String id) {
+        List<Long> out = new ArrayList<>();
+        try (Cursor cur = cr.query(Events.CONTENT_URI, new String[]{Events._ID},
+                Events.CALENDAR_ID + "=? AND " + Events.CUSTOM_APP_URI + "=? AND " + Events.DELETED + "=0",
+                new String[]{String.valueOf(calId), MARK + id}, Events._ID)) {
+            while (cur != null && cur.moveToNext()) out.add(cur.getLong(0));
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    private static boolean exists(ContentResolver cr, long localId) {
+        try (Cursor cur = cr.query(ContentUris.withAppendedId(Events.CONTENT_URI, localId),
+                new String[]{Events._ID}, null, null, null)) {
+            return cur != null && cur.moveToFirst();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /** allowDelete=false — не удалять лишнее (например, если пришёл пустой снимок из кэша). */
     public static synchronized void sync(Context c, List<Item> events, boolean allowDelete) {
         long calId = Prefs.getCalendarId(c);
@@ -115,14 +139,23 @@ public final class CalendarSync {
                 v.put(Events.DTSTART, e.start);
                 v.put(Events.DTEND, e.end > e.start ? e.end : e.start + 3600000L);
                 v.put(Events.EVENT_TIMEZONE, TimeZone.getDefault().getID());
+                v.put(Events.CUSTOM_APP_PACKAGE, c.getPackageName());
+                v.put(Events.CUSTOM_APP_URI, MARK + e.id);
 
+                List<Long> found = findMarked(cr, calId, e.id);
                 long local = map.getLong(e.id, -1);
-                boolean updated = false;
-                if (local >= 0) {
-                    Uri u = ContentUris.withAppendedId(Events.CONTENT_URI, local);
-                    updated = cr.update(u, v, null, null) > 0;
+                if (found.isEmpty() && local >= 0 && exists(cr, local)) found.add(local); // старые, ещё без метки
+                for (int k = 1; k < found.size(); k++) {                                  // лишние копии
+                    cr.delete(ContentUris.withAppendedId(Events.CONTENT_URI, found.get(k)), null, null);
                 }
-                if (!updated) {
+
+                boolean done = false;
+                if (!found.isEmpty()) {
+                    Uri u = ContentUris.withAppendedId(Events.CONTENT_URI, found.get(0));
+                    done = cr.update(u, v, null, null) > 0;
+                    if (done) map.edit().putLong(e.id, found.get(0)).apply();
+                }
+                if (!done) {
                     v.put(Events.CALENDAR_ID, calId);
                     Uri u = cr.insert(Events.CONTENT_URI, v);
                     if (u != null) map.edit().putLong(e.id, ContentUris.parseId(u)).apply();

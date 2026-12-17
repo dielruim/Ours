@@ -153,15 +153,17 @@ public class WishlistFragment extends Fragment {
     private View buildFilterRow(Context c) {
         HorizontalScrollView scroll = new HorizontalScrollView(c);
         scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = new LinearLayout(c);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), 0);
-        scroll.addView(row);
+        scroll.setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 8), 0);
+        scroll.setClipToPadding(false);
 
-        ChipGroup group = new ChipGroup(c);
+        ChipGroup group = new ChipGroup(c);          // ВСЕ чипы в одной группе: одинаковые отступы и высота
+        group.setSingleLine(true);
         group.setSingleSelection(true);
         group.setSelectionRequired(true);
-        group.setSingleLine(true);
+        group.setChipSpacingHorizontal(Ui.dp(c, 8));
+        group.setChipSpacingVertical(0);
+        scroll.addView(group);
+
         String[] names = {"Все", "Нужно", "Есть"};
         for (int i = 0; i < names.length; i++) {
             final int st = i;
@@ -170,23 +172,21 @@ public class WishlistFragment extends Fragment {
             chip.setText(names[i]);
             chip.setCheckable(true);
             chip.setChecked(i == 0);
-            chip.setOnClickListener(v -> {
-                status = st;
-                applyFilter();
-            });
+            chip.setOnClickListener(v -> { status = st; applyFilter(); });
             group.addView(chip);
         }
-        row.addView(group);
 
         filterChip = new Chip(c);
         filterChip.setText("Фильтры");
+        filterChip.setCheckable(false);
         filterChip.setOnClickListener(v -> showFilter());
-        row.addView(filterChip);
+        group.addView(filterChip);
 
         Chip export = new Chip(c);
         export.setText("Экспорт");
+        export.setCheckable(false);
         export.setOnClickListener(v -> showExport());
-        row.addView(export);
+        group.addView(export);
         return scroll;
     }
 
