@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:alpha="0.7"
+            android:text="Сортировка" />
+
+        <RadioGroup
+            android:id="@+id/sortGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <RadioButton
+                android:id="@+id/sortNew"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Сначала новые" />
+
+            <RadioButton
+                android:id="@+id/sortWantDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Сначала самые желанные" />
+
+            <RadioButton
+                android:id="@+id/sortWantAsc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Сначала менее желанные" />
+
+            <RadioButton
+                android:id="@+id/sortPriceAsc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Сначала дешёвые" />
+
+            <RadioButton
+                android:id="@+id/sortPriceDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Сначала дорогие" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:alpha="0.7"
+            android:text="Цена" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="от">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/minInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:hint="до">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/maxInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <Spinner
+                android:id="@+id/curSpinner"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:minWidth="64dp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:alpha="0.6"
+            android:text="Фильтр цены показывает только подарки в выбранной валюте."
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

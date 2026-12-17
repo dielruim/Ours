@@ -19,7 +19,10 @@ public class Item {
     public String link = "";
     public String imageUrl = "";
     public String photoB64 = "";
-    public String price = "";
+    public String price = "";          // старое текстовое поле (и копия для совместимости)
+    public double priceValue = -1;     // число; -1 = не задано
+    public String currency = "";       // ₽ $ € ...
+    public int want;                   // желанность 0..5
     public String author = "";
     public boolean done;
     public List<String> tags = new ArrayList<>();
@@ -31,6 +34,7 @@ public class Item {
     public boolean hasGeo;
     public int rating;
 
+    @SuppressWarnings("unchecked")
     public static Item from(DocumentSnapshot d) {
         Item i = new Item();
         i.id = d.getId();
@@ -41,6 +45,11 @@ public class Item {
         i.owner = str(d, "owner");
         i.photoB64 = str(d, "photoB64");
         i.price = str(d, "price");
+        Double pv = d.getDouble("priceValue");
+        i.priceValue = pv == null ? -1 : pv;
+        i.currency = str(d, "currency");
+        Long w = d.getLong("want");
+        i.want = w == null ? 0 : w.intValue();
         i.author = str(d, "author");
         Boolean b = d.getBoolean("done");
         i.done = b != null && b;

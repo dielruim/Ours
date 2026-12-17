@@ -13,14 +13,24 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Ours">
 
-        <activity
+        <provider
+            android:name=".WishFileProvider"
+            android:authorities="${applicationId}.wishexport"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/wish_export_paths" />
+        </provider>
+
+        <activityф
             android:name=".LoginActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activityф>
 
         <activity android:name=".ProfileActivity" android:exported="false" />
         <activity android:name=".PostcardActivity" android:exported="false" />

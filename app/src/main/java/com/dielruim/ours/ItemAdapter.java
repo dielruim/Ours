@@ -54,9 +54,17 @@ public class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.VH> {
         b.title.setText(it.title);
         if (checkable && it.done) b.title.setPaintFlags(b.title.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
         else b.title.setPaintFlags(b.title.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG);
+        b.getRoot().setAlpha(checkable && it.done ? 0.55f : 1f);
+
+        // цена и желанность — отдельной строкой
+        String price = WishUtil.format(it);
+        b.priceText.setText(price);
+        b.priceText.setVisibility(price.isEmpty() ? View.GONE : View.VISIBLE);
+        b.hearts.setText(WishUtil.hearts(it.want));
+        b.hearts.setVisibility(it.want > 0 ? View.VISIBLE : View.GONE);
+        b.metaRow.setVisibility(price.isEmpty() && it.want <= 0 ? View.GONE : View.VISIBLE);
 
         List<String> parts = new ArrayList<>();
-        if (!it.price.isEmpty()) parts.add(it.price);
         if (!it.tags.isEmpty()) {
             List<String> hashed = new ArrayList<>();
             for (String t : it.tags) hashed.add("#" + t);

@@ -12,7 +12,7 @@ import com.bumptech.glide.Glide;
 import com.dielruim.ours.databinding.ActivityWishDetailBinding;
 import com.google.firebase.firestore.ListenerRegistration;
 
-/** Карточка желания: фото, цена, название, кнопка «Купить» и «Изменить». */
+/** Карточка желания: фото, цена, желанность, статус, кнопка «Купить» и «Изменить». */
 public class WishDetailActivity extends AppCompatActivity {
     public static final String EXTRA_ID = "id";
 
@@ -53,15 +53,20 @@ public class WishDetailActivity extends AppCompatActivity {
     private void render() {
         b.title.setText(item.title);
 
-        b.price.setText(item.price);
-        b.price.setVisibility(item.price.isEmpty() ? View.GONE : View.VISIBLE);
+        String price = WishUtil.format(item);
+        b.price.setText(price);
+        b.price.setVisibility(price.isEmpty() ? View.GONE : View.VISIBLE);
+
+        b.hearts.setText(WishUtil.hearts(item.want));
+        b.hearts.setVisibility(item.want > 0 ? View.VISIBLE : View.GONE);
 
         b.note.setText(item.note);
         b.note.setVisibility(item.note.isEmpty() ? View.GONE : View.VISIBLE);
 
         String owner = item.owner.isEmpty() ? item.author : item.owner;
         boolean mine = owner != null && owner.equals(Repo.uid());
-        b.ownerText.setText(mine ? "В моём списке" : "В списке " + Profiles.partnerName());
+        String who = mine ? "В моём списке" : "В списке " + Profiles.partnerName();
+        b.ownerText.setText(item.done ? who + " · ✓ подарок уже есть" : who);
 
         if (!item.photoB64.isEmpty()) {
             Glide.with(this).load(Base64.decode(item.photoB64, Base64.NO_WRAP)).into(b.image);

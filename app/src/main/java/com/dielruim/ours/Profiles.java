@@ -88,6 +88,11 @@ public final class Profiles {
         String real = myRealName();
         return real.isEmpty() ? "Я" : real;
     }
+    public static String partnerUid() {
+        String me = Repo.uid();
+        for (String k : map.keySet()) if (!k.equals(me)) return k;
+        return null;
+    }
 
     /** Своё имя или пустая строка. */
     public static String myRealName() {

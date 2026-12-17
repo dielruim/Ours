@@ -23,6 +23,17 @@ public class HomeFragment extends Fragment {
     private ListenerRegistration reg;
     private String code = "";
     private boolean partnerJoined;
+    private final Runnable onProfiles = this::bindAvatars;
+
+    private void bindAvatars() {
+        if (b == null) return;
+        Context c = requireContext();
+        int px = Ui.dp(c, 72);
+        Profiles.setAvatar(b.avatarMe, Repo.uid(), px);
+        Profiles.setAvatar(b.avatarPartner, Profiles.partnerUid(), px);
+        b.nameMe.setText(Profiles.myName());
+        b.namePartner.setText(Profiles.partnerName());
+    }
 
     @Nullable
     @Override
@@ -58,6 +69,9 @@ public class HomeFragment extends Fragment {
             Object m = snap.get("members");
             partnerJoined = m instanceof List && ((List<?>) m).size() >= 2;
             render(app);
+            Profiles.addListener(onProfiles);
+            bindAvatars();
+            b.avatarMe.setOnClickListener(v -> startActivity(new Intent(requireContext(), ProfileActivity.class)));
             TogetherWidget.updateAll(app);
         });
     }
@@ -98,6 +112,7 @@ public class HomeFragment extends Fragment {
         super.onDestroyView();
         if (reg != null) reg.remove();
         reg = null;
+        Profiles.removeListener(onProfiles);
         b = null;
     }
 }
