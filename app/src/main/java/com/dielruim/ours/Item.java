@@ -33,6 +33,7 @@ public class Item {
     public double lat, lng;
     public boolean hasGeo;
     public int rating;
+    public int remind = -2;   // минут до события; -1 = без напоминания; -2 = не задано (системное по умолчанию)
 
     @SuppressWarnings("unchecked")
     public static Item from(DocumentSnapshot d) {
@@ -76,6 +77,8 @@ public class Item {
         i.lng = lo == null ? 0 : lo;
         Long rt = d.getLong("rating");
         i.rating = rt == null ? 0 : rt.intValue();
+        Long rm = d.getLong("remind");
+        i.remind = rm == null ? -2 : rm.intValue();
         return i;
     }
 

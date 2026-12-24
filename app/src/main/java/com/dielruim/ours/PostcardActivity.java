@@ -30,6 +30,7 @@ public class PostcardActivity extends AppCompatActivity {
         setContentView(b.getRoot());
         b.toolbar.setNavigationIcon(R.drawable.ic_back);
         b.toolbar.setNavigationOnClickListener(v -> finish());
+        b.btnSave.setOnClickListener(v -> savePartnerCard());
 
         b.btnPhoto.setOnClickListener(v -> picker.launch("image/*"));
         b.btnDraw.setOnClickListener(v -> startActivity(new Intent(this, DrawActivity.class)));
@@ -58,17 +59,33 @@ public class PostcardActivity extends AppCompatActivity {
         return at > 0 ? " · " + DateFormat.format("d MMM, HH:mm", at) : "";
     }
 
+    private void savePartnerCard() {
+        Postcards.Card p = Postcards.partner();
+        if (p == null || p.b64.isEmpty()) return;
+        if (android.os.Build.VERSION.SDK_INT < 29
+                && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 88);
+            Ui.toast(this, "Разреши доступ и нажми «Скачать» ещё раз");
+            return;
+        }
+        boolean ok = GallerySaver.save(this, p.b64, Profiles.partnerName(), p.at);
+        Ui.toast(this, ok ? "Сохранено в альбом «" + GallerySaver.ALBUM + "»" : "Не удалось сохранить");
+    }
+
     private void render() {
         Postcards.Card p = Postcards.partner();
         if (p == null) {
             b.partnerImg.setVisibility(View.GONE);
             b.partnerEmpty.setVisibility(View.VISIBLE);
             b.partnerLabel.setText("От " + Profiles.partnerName());
+            b.btnSave.setVisibility(View.GONE);
         } else {
             Bitmap bm = Bmp.fromB64(p.b64, 900);
             b.partnerImg.setImageBitmap(bm);
             b.partnerImg.setVisibility(bm == null ? View.GONE : View.VISIBLE);
             b.partnerEmpty.setVisibility(bm == null ? View.VISIBLE : View.GONE);
+            b.btnSave.setVisibility(bm == null ? View.GONE : View.VISIBLE);
             String name = p.fromName.isEmpty() ? Profiles.partnerName() : p.fromName;
             b.partnerLabel.setText("От " + name + when(p.at));
         }

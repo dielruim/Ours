@@ -58,6 +58,15 @@
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSave"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Скачать в галерею"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/mineLabel"
                 android:layout_width="match_parent"

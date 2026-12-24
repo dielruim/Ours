@@ -235,10 +235,33 @@ public class CalendarFragment extends Fragment {
             end.set(Calendar.MINUTE, mi);
             upd[0].run();
         }, end.get(Calendar.HOUR_OF_DAY), end.get(Calendar.MINUTE), true).show());
+        final int[] REM_MIN = {-1, 0, 5, 10, 15, 30, 60, 120, 1440};
+        final String[] REM_TXT = {"Без напоминания", "В момент события", "За 5 минут", "За 10 минут",
+                "За 15 минут", "За 30 минут", "За 1 час", "За 2 часа", "За 1 день"};
+        final int[] remind = {it != null ? it.remind : 30};     // для нового по умолчанию «за 30 минут»
+        MaterialButton remBtn = outlined(c);
+        Runnable updRem = () -> {
+            String label = "по умолчанию календаря";
+            for (int i = 0; i < REM_MIN.length; i++) if (REM_MIN[i] == remind[0]) label = REM_TXT[i].toLowerCase(Locale.getDefault());
+            remBtn.setText("Напоминание: " + label);
+        };
+        updRem.run();
+        remBtn.setOnClickListener(v -> {
+            int cur = 0;
+            for (int i = 0; i < REM_MIN.length; i++) if (REM_MIN[i] == remind[0]) cur = i;
+            new MaterialAlertDialogBuilder(c)
+                    .setTitle("Напоминание")
+                    .setSingleChoiceItems(REM_TXT, cur, (dd, which) -> {
+                        remind[0] = REM_MIN[which];
+                        updRem.run();
+                        dd.dismiss();
+                    })
+                    .show();
+        });
 
         new MaterialAlertDialogBuilder(c)
                 .setTitle(it == null ? "Новое событие" : "Изменить событие")
-                .setView(Ui.form(c, title, note, dateBtn, startBtn, endBtn))
+                .setView(Ui.form(c, title, note, dateBtn, startBtn, endBtn, remBtn))
                 .setPositiveButton("Сохранить", (d, w) -> {
                     String t = Ui.val(title);
                     if (t.isEmpty()) t = "Событие";
@@ -250,6 +273,7 @@ public class CalendarFragment extends Fragment {
                     m.put("note", Ui.val(note));
                     m.put("start", s);
                     m.put("end", e);
+                    m.put("remind", remind[0]);
                     Repo.save(c, "events", it == null ? null : it.id, m);
                 })
                 .setNegativeButton("Отмена", null)

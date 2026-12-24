@@ -11,6 +11,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.provider.CalendarContract.Calendars;
 import android.provider.CalendarContract.Events;
+import android.provider.CalendarContract.Reminders;
 
 import androidx.core.content.ContextCompat;
 
@@ -20,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
-import java.util.Collections;
 
 /**
  * Записывает общие события в системный календарь телефона (CalendarContract).
@@ -42,6 +42,28 @@ public final class CalendarSync {
     public static boolean hasPermission(Context c) {
         return ContextCompat.checkSelfPermission(c, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
                 && ContextCompat.checkSelfPermission(c, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Ставит в системном календаре ровно то напоминание, которое выбрано в приложении. */
+    private static void applyReminder(Context c, ContentResolver cr, String itemId, long evId, int minutes) {
+        if (evId < 0 || minutes == -2) return;                 // не задано — системное не трогаем
+        SharedPreferences done = c.getSharedPreferences("ours_remind", Context.MODE_PRIVATE);
+        if (done.getInt(itemId, -3) == minutes) return;        // уже поставлено, не дёргаем календарь
+        try {
+            cr.delete(Reminders.CONTENT_URI, Reminders.EVENT_ID + "=?", new String[]{String.valueOf(evId)});
+            ContentValues ev = new ContentValues();
+            ev.put(Events.HAS_ALARM, minutes >= 0 ? 1 : 0);
+            cr.update(ContentUris.withAppendedId(Events.CONTENT_URI, evId), ev, null, null);
+            if (minutes >= 0) {
+                ContentValues r = new ContentValues();
+                r.put(Reminders.EVENT_ID, evId);
+                r.put(Reminders.MINUTES, minutes);
+                r.put(Reminders.METHOD, Reminders.METHOD_ALERT);
+                cr.insert(Reminders.CONTENT_URI, r);
+            }
+            done.edit().putInt(itemId, minutes).apply();
+        } catch (Exception ignored) {
+        }
     }
 
     public static List<CalInfo> listCalendars(Context c) {
@@ -156,6 +178,7 @@ public final class CalendarSync {
                     if (done) map.edit().putLong(e.id, found.get(0)).apply();
                 }
                 if (!done) {
+                    applyReminder(c, cr, e.id, map.getLong(e.id, -1), e.remind);
                     v.put(Events.CALENDAR_ID, calId);
                     Uri u = cr.insert(Events.CONTENT_URI, v);
                     if (u != null) map.edit().putLong(e.id, ContentUris.parseId(u)).apply();
