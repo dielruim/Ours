@@ -22,6 +22,9 @@ import android.util.Base64;
 
 import androidx.core.content.FileProvider;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.FutureTarget;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -29,7 +32,10 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.Locale;
 
 /** Экспорт списка желаний: PDF, CSV (для Excel) и обычный текст. */
@@ -134,8 +140,9 @@ public final class WishExport {
         y += 28;
 
         final int thumb = 64;
+        Map<String, FutureTarget<Bitmap>> remote = startDownloads(c, items);   // фото по ссылке качаются параллельно
         for (Item it : items) {
-            Bitmap pic = decode(it.photoB64);
+            Bitmap pic = it.photoB64.isEmpty() ? fromRemote(remote.get(it.id)) : decode(it.photoB64);
             int textW = W - 2 * M - (pic != null ? thumb + 12 : 0);
 
             StaticLayout name = layout(it.title, pName, textW);
@@ -192,6 +199,31 @@ public final class WishExport {
             doc.close();
         }
         return f;
+    }
+
+    /** Запускает загрузку картинок по ссылкам (вызывать из фонового потока). */
+    private static Map<String, FutureTarget<Bitmap>> startDownloads(Context c, List<Item> items) {
+        Map<String, FutureTarget<Bitmap>> m = new HashMap<>();
+        for (Item it : items) {
+            if (!it.photoB64.isEmpty() || it.imageUrl.isEmpty()) continue;
+            try {
+                m.put(it.id, Glide.with(c.getApplicationContext()).asBitmap()
+                        .load(it.imageUrl)
+                        .disallowHardwareConfig()      // в PDF нельзя рисовать «аппаратные» битмапы
+                        .submit(256, 256));
+            } catch (Exception ignored) {
+            }
+        }
+        return m;
+    }
+
+    private static Bitmap fromRemote(FutureTarget<Bitmap> f) {
+        if (f == null) return null;
+        try {
+            return f.get(10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            return null;                               // нет сети / ссылка не открывается — просто без фото
+        }
     }
 
     private static StaticLayout layout(CharSequence s, TextPaint p, int w) {
