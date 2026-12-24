@@ -52,6 +52,7 @@ import android.widget.TextView;
 public class CalendarFragment extends Fragment {
     private boolean importForPartner = false;
     private YearMonth month = YearMonth.now();
+    private boolean weekMode;
     private DayAdapter dayAdapter;
     private FragmentCalendarBinding b;
     private AgendaAdapter adapter;
@@ -100,8 +101,18 @@ public class CalendarFragment extends Fragment {
         });
         b.monthGrid.setLayoutManager(new GridLayoutManager(c, 7));
         b.monthGrid.setAdapter(dayAdapter);
-        b.prevMonth.setOnClickListener(v -> { month = month.minusMonths(1); refresh(); });
-        b.nextMonth.setOnClickListener(v -> { month = month.plusMonths(1); refresh(); });
+        weekMode = c.getSharedPreferences("ours_ui", Context.MODE_PRIVATE).getBoolean("calendar_week", false);
+        b.prevMonth.setOnClickListener(v -> step(-1));
+        b.nextMonth.setOnClickListener(v -> step(1));
+        b.viewToggle.setOnClickListener(v -> {
+            weekMode = !weekMode;
+            c.getSharedPreferences("ours_ui", Context.MODE_PRIVATE).edit().putBoolean("calendar_week", weekMode).apply();
+            if (weekMode && !YearMonth.from(selected).equals(month)) {   // неделя берётся от выбранного дня
+                selected = month.equals(YearMonth.now()) ? LocalDate.now() : month.atDay(1);
+            }
+            android.transition.TransitionManager.beginDelayedTransition((ViewGroup) b.getRoot());
+            refresh();
+        });
         View.OnClickListener chipClick = v -> refresh();
         b.chipEvents.setOnClickListener(chipClick);
         b.chipMine.setOnClickListener(chipClick);
@@ -148,9 +159,15 @@ public class CalendarFragment extends Fragment {
         adapter.submit(out);
         b.empty.setVisibility(out.isEmpty() ? View.VISIBLE : View.GONE);
 
-        String title = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", new Locale("ru")));
-        b.monthTitle.setText(title.substring(0, 1).toUpperCase() + title.substring(1));
-        dayAdapter.setData(month, selected, buildMarks());
+        if (weekMode) {
+            b.monthTitle.setText(weekTitle());
+            dayAdapter.setWeekData(selected, buildMarks());
+        } else {
+            String title = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", new Locale("ru")));
+            b.monthTitle.setText(title.substring(0, 1).toUpperCase() + title.substring(1));
+            dayAdapter.setData(month, selected, buildMarks());
+        }
+        b.viewToggle.setText(weekMode ? "Развернуть ▾" : "Свернуть ▴");
     }
     /** Для каждой даты: есть ли событие / моя пара / пара партнёра (с учётом включённых фильтров). */
     private Map<LocalDate, boolean[]> buildMarks() {
@@ -188,6 +205,23 @@ public class CalendarFragment extends Fragment {
         e.kind = kind;
         e.item = i;
         return e;
+    }
+
+    /** Стрелки: в режиме месяца листают месяцы, в режиме недели — недели. */
+    private void step(int dir) {
+        if (weekMode) {
+            selected = selected.plusWeeks(dir);
+            month = YearMonth.from(selected);
+        } else {
+            month = month.plusMonths(dir);
+        }
+        refresh();
+    }
+
+    private String weekTitle() {
+        LocalDate mon = selected.minusDays(selected.getDayOfWeek().getValue() - 1);
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("d MMM", new Locale("ru"));
+        return mon.format(f) + " – " + mon.plusDays(6).format(f);
     }
 
     // ---------- событие ----------

@@ -33,11 +33,22 @@ public class DayAdapter extends RecyclerView.Adapter<DayAdapter.VH> {
 
     public DayAdapter(Listener l) { this.listener = l; }
 
+    /** Режим «месяц». */
     public void setData(YearMonth month, LocalDate selected, Map<LocalDate, boolean[]> marks) {
         days.clear();
         int offset = month.atDay(1).getDayOfWeek().getValue() - 1; // понедельник = 0
         for (int i = 0; i < offset; i++) days.add(null);
         for (int d = 1; d <= month.lengthOfMonth(); d++) days.add(month.atDay(d));
+        this.selected = selected;
+        this.marks = marks;
+        notifyDataSetChanged();
+    }
+
+    /** Режим «неделя»: одна строка — неделя (пн–вс), в которую попадает выбранный день. */
+    public void setWeekData(LocalDate selected, Map<LocalDate, boolean[]> marks) {
+        days.clear();
+        LocalDate monday = selected.minusDays(selected.getDayOfWeek().getValue() - 1);
+        for (int i = 0; i < 7; i++) days.add(monday.plusDays(i));
         this.selected = selected;
         this.marks = marks;
         notifyDataSetChanged();
