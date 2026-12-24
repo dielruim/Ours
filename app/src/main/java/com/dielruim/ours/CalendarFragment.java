@@ -25,8 +25,6 @@ import com.google.firebase.firestore.ListenerRegistration;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
@@ -43,6 +41,12 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.TextView;
 
 /** Общий календарь: события пары + расписание (своё и партнёра) на выбранный день. */
 public class CalendarFragment extends Fragment {
@@ -299,10 +303,15 @@ public class CalendarFragment extends Fragment {
     private void showSourceMenu() {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(importForPartner ? "Расписание " + Profiles.partnerName() : Profiles.myName() + " расписание")
-                .setItems(new String[]{"Из my.itmo.ru (логин и пароль ITMO ID)", "Из файла (.ics или .csv)"},
+                .setItems(new String[]{"Из my.itmo.ru (логин и пароль ITMO ID)", "Из файла (.ics или .csv)",
+                                "Сбросить запомненный формат CSV"},
                         (d, which) -> {
                             if (which == 0) itmoDialog();
-                            else filePicker.launch("*/*");
+                            else if (which == 1) filePicker.launch("*/*");
+                            else {
+                                CsvImport.clearSaved(requireContext());
+                                Ui.toast(requireContext(), "Формат CSV сброшен");
+                            }
                         })
                 .show();
     }
@@ -333,12 +342,91 @@ public class CalendarFragment extends Fragment {
 
     private void importFile(Uri uri) {
         Context app = requireContext().getApplicationContext();
-        runImport(() -> {
+        App.IO.execute(() -> {
+            String text;
             try (InputStream in = app.getContentResolver().openInputStream(uri)) {
-                String text = read(in);
-                return text.contains("BEGIN:VEVENT") ? IcsParser.parse(text) : CsvParser.parse(text);
+                text = read(in);
+            } catch (Exception e) {
+                if (getActivity() != null) getActivity().runOnUiThread(() ->
+                        Ui.toast(app, "Не удалось прочитать файл"));
+                return;
             }
+            final String content = text;
+            if (getActivity() == null) return;
+            getActivity().runOnUiThread(() -> {
+                if (b == null) return;
+                if (content.contains("BEGIN:VEVENT")) {
+                    runImport(() -> IcsParser.parse(content));
+                    return;
+                }
+                try {
+                    CsvImport.Table t = CsvImport.read(content);
+                    CsvImport.Mapping saved = CsvImport.loadSaved(requireContext(), t);
+                    if (saved != null) runImport(() -> CsvImport.parse(t, saved));   // формат уже запомнен
+                    else showCsvMapping(t);
+                } catch (Exception e) {
+                    Ui.toast(app, "Не удалось прочитать CSV: " + e.getMessage());
+                }
+            });
         });
+    }
+
+    /** Окно «какой столбец что значит». */
+    private void showCsvMapping(CsvImport.Table t) {
+        Context c = requireContext();
+        String[] cols = new String[t.headers.length + 1];
+        cols[0] = "— нет —";
+        System.arraycopy(t.headers, 0, cols, 1, t.headers.length);
+        CsvImport.Mapping g = CsvImport.guess(t.headers);
+        String[] labels = {"Дата *", "Начало *", "Конец", "Предмет *", "Аудитория", "Преподаватель"};
+        int[] init = {g.date, g.start, g.end, g.title, g.room, g.teacher};
+
+        List<View> views = new ArrayList<>();
+        TextView sample = new TextView(c);
+        sample.setAlpha(0.7f);
+        sample.setTextSize(12);
+        sample.setText("Пример строки: " + String.join(" | ", t.rows.get(0)));
+        views.add(sample);
+
+        Spinner[] sp = new Spinner[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            TextView tv = new TextView(c);
+            tv.setText(labels[i]);
+            sp[i] = new Spinner(c);
+            sp[i].setAdapter(new ArrayAdapter<>(c, android.R.layout.simple_spinner_dropdown_item, cols));
+            sp[i].setSelection(init[i] + 1);
+            views.add(tv);
+            views.add(sp[i]);
+        }
+        CheckBox remember = new CheckBox(c);
+        remember.setText("Запомнить для файлов с такими же столбцами");
+        remember.setChecked(true);
+        views.add(remember);
+
+        ScrollView sv = new ScrollView(c);
+        sv.addView(Ui.form(c, views.toArray(new View[0])));
+
+        new MaterialAlertDialogBuilder(c)
+                .setTitle("Формат CSV")
+                .setView(sv)
+                .setPositiveButton("Импортировать", (d, w) -> {
+                    CsvImport.Mapping m = new CsvImport.Mapping();
+                    m.date = sp[0].getSelectedItemPosition() - 1;
+                    m.start = sp[1].getSelectedItemPosition() - 1;
+                    m.end = sp[2].getSelectedItemPosition() - 1;
+                    m.title = sp[3].getSelectedItemPosition() - 1;
+                    m.room = sp[4].getSelectedItemPosition() - 1;
+                    m.teacher = sp[5].getSelectedItemPosition() - 1;
+                    if (m.date < 0 || m.start < 0 || m.title < 0) {
+                        Ui.toast(c, "Нужно указать дату, начало и предмет");
+                        showCsvMapping(t);
+                        return;
+                    }
+                    if (remember.isChecked()) CsvImport.save(c, t, m);
+                    runImport(() -> CsvImport.parse(t, m));
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
     }
     private static String read(InputStream in) throws Exception {
         BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
